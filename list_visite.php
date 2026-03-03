@@ -4,6 +4,22 @@
 // ============================================================
 require_once __DIR__ . '/connexion.php';
 
+$message = '';
+
+// ── Supprimer ────────────────────────────────────────────────
+if (isset($_GET['action']) && $_GET['action'] === 'supprimer' && !empty($_GET['id'])) {
+    // Les prescriptions liées sont supprimées automatiquement (ON DELETE CASCADE)
+    $stmt = $pdo->prepare('DELETE FROM visite WHERE id_visite = ?');
+    $stmt->execute([(int)$_GET['id']]);
+    $message = ['type' => 'danger', 'texte' => 'Visite supprimée avec succès.'];
+}
+
+// ── Message depuis add_visite ─────────────────────────────────
+if (isset($_GET['msg'])) {
+    $message = ['type' => 'success', 'texte' => htmlspecialchars($_GET['msg'])];
+}
+
+// ── Liste ─────────────────────────────────────────────────────
 $sql = '
     SELECT
         v.id_visite,
@@ -48,6 +64,7 @@ $visites = $pdo->query($sql)->fetchAll();
         <div class="collapse navbar-collapse" id="navMenu">
             <ul class="navbar-nav ms-auto">
                 <li class="nav-item"><a class="nav-link active" href="list_visite.php"><i class="bi bi-calendar3 me-1"></i>Visites</a></li>
+                <li class="nav-item"><a class="nav-link" href="list_patient.php"><i class="bi bi-people me-1"></i>Patients</a></li>
                 <li class="nav-item"><a class="nav-link" href="add_visite.php"><i class="bi bi-calendar-plus me-1"></i>Nouvelle visite</a></li>
                 <li class="nav-item"><a class="nav-link" href="add_prescription.php"><i class="bi bi-prescription2 me-1"></i>Nouvelle prescription</a></li>
                 <li class="nav-item"><a class="nav-link" href="list_prescription.php"><i class="bi bi-list-ul me-1"></i>Prescriptions</a></li>
@@ -70,6 +87,14 @@ $visites = $pdo->query($sql)->fetchAll();
             <i class="bi bi-plus-circle me-2"></i>Nouvelle visite
         </a>
     </div>
+
+    <?php if ($message): ?>
+        <div class="alert alert-<?= $message['type'] ?> alert-dismissible fade show" role="alert">
+            <i class="bi bi-<?= $message['type'] === 'success' ? 'check-circle' : 'trash' ?> me-2"></i>
+            <?= $message['texte'] ?>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    <?php endif; ?>
 
     <div class="card">
         <div class="card-body p-0">
@@ -119,11 +144,18 @@ $visites = $pdo->query($sql)->fetchAll();
                                         echo mb_strlen($s) > 80 ? mb_substr($s, 0, 80) . '…' : $s;
                                     ?>
                                 </td>
-                                <td>
+                                <td class="d-flex gap-1">
+                                    <!-- Prescrire -->
                                     <a href="add_prescription.php?id_visite=<?= $v['id_visite'] ?>"
-                                       class="btn btn-sm btn-outline-success"
-                                       title="Ajouter une prescription pour cette visite">
+                                       class="btn btn-sm btn-success"
+                                       title="Ajouter une prescription">
                                         <i class="bi bi-prescription2"></i> Prescrire
+                                    </a>
+                                    <!-- Supprimer -->
+                                    <a href="list_visite.php?action=supprimer&id=<?= $v['id_visite'] ?>"
+                                       class="btn btn-sm btn-danger"
+                                       onclick="return confirm('Supprimer cette visite ? Les prescriptions associées seront également supprimées.')">
+                                        <i class="bi bi-trash"></i> Supprimer
                                     </a>
                                 </td>
                             </tr>
